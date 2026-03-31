@@ -1,0 +1,67 @@
+# -------------------------------------------------------------------------------------
+#
+# Copyright (c) 2025, WSO2 LLC. (http://www.wso2.com). All Rights Reserved.
+#
+# This software is the property of WSO2 LLC. and its suppliers, if any.
+# Dissemination of any information or reproduction of any material contained
+# herein is strictly forbidden, unless permitted by WSO2 in accordance with the
+# WSO2 Commercial License available at https://wso2.com/licenses/eula/3.2
+#
+# --------------------------------------------------------------------------------------
+
+{{- if .Values.kubernetes.istio.enabled }}
+# Istio Gateway — entry point for all WSO2 APIM traffic
+apiVersion: networking.istio.io/v1alpha3
+kind: Gateway
+metadata:
+  name: {{ .Values.kubernetes.istio.gateway.name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    {{- if .Values.kubernetes.istio.virtualservice.management.enabled }}
+    - port:
+        number: 443
+        name: https-am
+        protocol: HTTPS
+      tls:
+        mode: PASSTHROUGH
+      hosts:
+        - {{ .Values.kubernetes.istio.virtualservice.management.hostname | quote }}
+    {{- end }}
+    {{- if .Values.kubernetes.istio.virtualservice.gateway.enabled }}
+    - port:
+        number: 443
+        name: https-gw
+        protocol: HTTPS
+      tls:
+        mode: PASSTHROUGH
+      hosts:
+        - {{ .Values.kubernetes.istio.virtualservice.gateway.hostname | quote }}
+    {{- end }}
+---
+{{- if .Values.kubernetes.istio.virtualservice.management.enabled }}
+# VirtualService — routes am.wso2.com traffic to the APIM all-in-one service
+apiVersion: networking.istio.io/v1alpha3
+kind: VirtualService
+metadata:
+  name: {{ template "am-all-in-one.fullname" . }}-am-vs
+  namespace: {{ .Release.Namespace }}
+spec:
+  hosts:
+    - {{ .Values.kubernetes.istio.virtualservice.management.hostname | quote }}
+  gateways:
+    - {{ .Values.kubernetes.istio.gateway.name }}
+  tls:
+    - match:
+        - port: 443
+          sniHosts:
+            - {{ .Values.kubernetes.istio.virtualservice.management.hostname | quote }}
+      route:
+        - destination:
+            host: {{ template "am-all-in-one.fullname" . }}-am-service
+            port:
+              number: 9443
+{{- end }}
+{{- end }}

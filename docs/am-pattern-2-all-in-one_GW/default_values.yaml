@@ -142,7 +142,7 @@ kubernetes:
       # -- Ingress ratelimit burst limit
       burstLimit: ""
     management:
-      enabled: true
+      enabled: false
       # Hostname for API Manager Carbon Management Console, Publisher, DevPortal and Admin Portal
       hostname: "am.wso2.com"
       # Annotations for the API Manager Publisher-DevPortal services Ingress
@@ -173,6 +173,25 @@ kubernetes:
       hostname: "websub.wso2.com"
       # -- Ingress annotations for Websub
       annotations:
+  istio:
+    # -- Enable Istio Gateway and VirtualService resources (set false if using nginx ingress instead)
+    enabled: true
+    gateway:
+      # -- Name of the Istio Gateway resource
+      name: "wso2-gateway"
+    virtualservice:
+      management:
+        # -- Enable VirtualService for APIM portals (Publisher, DevPortal, Carbon)
+        enabled: true
+        # -- Hostname for APIM portals
+        hostname: "am.wso2.com"
+      gateway:
+        # -- Enable VirtualService entry in the Gateway resource for the GW node hostname
+        # This is used by the Gateway helm chart to create its own VirtualService
+        enabled: true
+        # -- Hostname for the Gateway node (used only in the Istio Gateway server list)
+        hostname: "gw.wso2.com"
+
   securityContext:
     # -- User ID of the container
     runAsUser: 10001
@@ -236,7 +255,7 @@ wso2:
         # -- APIM AM_DB configurations.
         apim_db:
           # -- APIM AM_DB URL
-          url: "jdbc:mysql://<DB_URL>:3306/apim_db?useSSL=false"
+          url: "jdbc:mysql://mysql.wso2.svc.cluster.local:3306/apim_db?useSSL=false&amp;allowPublicKeyRetrieval=true"
           # -- APIM AM_DB username
           username: "apimadmin"
           # -- APIM AM_DB password
@@ -253,7 +272,7 @@ wso2:
         # -- APIM SharedDB configurations.
         shared_db:
           # -- APIM SharedDB URL
-          url: "jdbc:mysql://<DB_URL>:3306/shared_db?useSSL=false"
+          url: "jdbc:mysql://mysql.wso2.svc.cluster.local:3306/shared_db?useSSL=false&amp;allowPublicKeyRetrieval=true"
           # -- APIM SharedDB username
           username: "sharedadmin"
           # -- APIM SharedDB password
@@ -589,11 +608,11 @@ wso2:
         username: ""
         password: ""
       # -- Registry containing the image
-      registry: "<DOCKER_REGISTRY>"
+      registry: "docker.io"
       # -- Repository name consisting the image
-      repository: "<ALL-IN-ONE_DOCKER_IMAGE>"
+      repository: "harshana0815/wso2am"
       # -- Docker image digest
-      digest: "<ALL-IN-ONE_IMAGE_DIGEST>"
+      digest: "sha256:22690be9ac184edb7c2ee0cb74f0d53c487ab7809104a162787a92da91151ccc"
       # -- Refer to the Kubernetes documentation on updating images (https://kubernetes.io/docs/concepts/containers/images/#updating-images)
       imagePullPolicy: Always
 
@@ -623,9 +642,9 @@ wso2:
       # -- Number of seconds after the container has started before startup probes are initiated
       initialDelaySeconds: 60
       # -- How often (in seconds) to perform the probe
-      periodSeconds: 10
+      periodSeconds: 15
       # -- Minimum consecutive successes for the probe to be considered successful after having failed
-      failureThreshold: 5
+      failureThreshold: 20
     # Indicates whether the container is running
     livenessProbe:
       # -- Number of seconds after the container has started before liveness probes are initiated

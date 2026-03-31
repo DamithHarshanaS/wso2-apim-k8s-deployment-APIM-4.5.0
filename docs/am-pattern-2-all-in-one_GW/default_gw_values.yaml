@@ -27,7 +27,7 @@ aws:
   serviceAccountName: ""
 azure:
   # -- If Azure is used as the cloud provider
-  enabled: true
+  enabled: false
   keyVault:
     # -- Azure Key vault used for credential management
     name: ""
@@ -96,16 +96,30 @@ kubernetes:
         nginx.ingress.kubernetes.io/proxy-buffering: "on"
         nginx.ingress.kubernetes.io/proxy-buffer-size: "8k"
     websocket:
+      enabled: false
       # -- Ingress hostname for Websocket
-      hostname: "websocket.wso2.com"
+      hostname: "gw-websocket.wso2.com"
       # -- Ingress annotations for Websocket
       annotations:
         #todo: add websocket specific annotations
     websub:
+      enabled: false
       # -- Ingress hostname for Websub
-      hostname: "websub.wso2.com"
+      hostname: "gw-websub.wso2.com"
       # -- Ingress annotations for Websub
       annotations:
+
+  istio:
+    # -- Enable Istio VirtualService for the Gateway node (set false if using nginx ingress instead)
+    enabled: true
+    gateway:
+      # -- Name of the Istio Gateway resource (must match the one created by the all-in-one chart)
+      name: "wso2-gateway"
+    virtualservice:
+      # -- Enable VirtualService for Gateway node
+      enabled: true
+      # -- Hostname for the Gateway node
+      hostname: "gw.wso2.com"
 
   securityContext:
     # -- User ID of the container
@@ -117,11 +131,11 @@ wso2:
   # -- WSO2 Choreo Analytics Parameters
   # If provided, these parameters will be used publish analytics data to Choreo Analytics environment (https://apim.docs.wso2.com/en/latest/observe/api-manager-analytics/configure-analytics/register-for-analytics/).
   choreoAnalytics:
-    enabled: true
+    enabled: false
     # -- Choreo Analytics cloud service endpoint
-    endpoint: "https://analytics-event-auth.choreo.dev/auth/v1"
+    endpoint: ""
     # -- On-premise key for Choreo Analytics
-    onpremKey: "7773da0c-b164-4d16-bffc-82abfa2ce020"
+    onpremKey: ""
   
   # -- ELK Analytics Parameters
   ELKAnalytics:
@@ -167,7 +181,7 @@ wso2:
         # -- APIM SharedDB configurations. This is required for gateway only in a multi-tenancy scenario
         shared_db:
           # -- APIM SharedDB URL
-          url: "jdbc:mysql://<DB_URL>:3306/shared_db?useSSL=false"
+          url: "jdbc:mysql://mysql:3306/shared_db?useSSL=false&amp;allowPublicKeyRetrieval=true"
           # -- APIM SharedDB username
           username: "sharedadmin"
           # -- APIM SharedDB password
@@ -389,11 +403,11 @@ wso2:
         username: ""
         password: ""
       # -- Container registry hostname
-      registry: "<DOCKER_REGISTRY>"
+      registry: "docker.io"
       # -- Azure ACR repository name consisting the image
-      repository: "<GW_DOCKER_IMAGE>"
+      repository: "harshana0815/wso2am-universal-gw"
       # -- Docker image digest
-      digest: "<GW_IMAGE_DIGEST>"
+      digest: "sha256:45303c232180f8c4cd98372b58406a8d947a215b83d63ae5eb7e9a8f6ff93a7e"
       # -- Refer to the Kubernetes documentation on updating images (https://kubernetes.io/docs/concepts/containers/images/#updating-images)
       imagePullPolicy: Always
 
@@ -449,12 +463,12 @@ wso2:
         sleepSeconds: 10
 
     # Number of deployment replicas
-    replicas: 2
+    replicas: 1
     # HPA configurations
     # -- Minimum replicas for HPA
     minReplicas: 1
     # -- Maximum replicas for HPA
-    maxReplicas: 3
+    maxReplicas: 1
     # -- Target CPU utilization percentage for HPA
     cpuUtilizationPercentage: 75
     # -- Target memory utilization percentage for HPA
